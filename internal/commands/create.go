@@ -18,7 +18,7 @@ func newCreateCmd(d *Deps) *cobra.Command {
 		Long: `Create a new issue in the current project.
 
 Requires --title (or its synonym --subject). Optionally set the type (task, bug, feature,
-enhancement, thought), priority (0=critical through 4=backlog),
+enhancement, thought, chore, epic), priority (0=critical through 4=backlog),
 description, parent issue, due date, time estimate, and sort order.
 
 The new issue is created in "pending" status. Use "devdash update"
@@ -107,7 +107,7 @@ to mark it in_progress when you begin work.`,
 	cmd.Flags().String("title", "", "Issue title (required; same as --subject)")
 	cmd.Flags().String("subject", "", "Same as --title")
 	cmd.Flags().String("description", "", "Issue description")
-	cmd.Flags().String("type", "task", "Issue type: task, bug, feature, enhancement, thought")
+	cmd.Flags().String("type", "task", "Issue type: task, bug, feature, enhancement, thought, chore, epic")
 	cmd.Flags().Int("priority", 2, "Priority: 0=critical, 1=high, 2=medium, 3=low, 4=backlog")
 	cmd.Flags().String("parent", "", "Parent bead ID")
 	cmd.Flags().String("due", "", "Due date (YYYY-MM-DD)")
