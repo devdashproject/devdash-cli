@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -146,10 +147,16 @@ More: devdash help auth`)
 	return c.Token, nil
 }
 
+const noProjectMsg = `no project configured for this directory.
+  See your projects:      devdash project list
+  Use one for this call:  devdash <command> --project=<id>     (or DD_PROJECT_ID=<id>)
+  Link this repo:         devdash link <id>
+(A full issue UUID needs no project: devdash show <uuid>)`
+
 // RequireProjectID returns the project ID or an error if not configured.
 func (c *Config) RequireProjectID() (string, error) {
 	if c.ProjectID == "" {
-		return "", fmt.Errorf("no project configured — run 'devdash link' or set DD_PROJECT_ID")
+		return "", errors.New(noProjectMsg)
 	}
 	return c.ProjectID, nil
 }

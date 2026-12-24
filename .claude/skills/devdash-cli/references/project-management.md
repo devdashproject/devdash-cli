@@ -10,7 +10,7 @@ When a command needs a project ID, the CLI looks in this order, taking the first
 2. The `DD_PROJECT_ID` environment variable.
 3. The `.devdash` file in the current directory (written by `devdash link`).
 
-If none of these is set, the CLI returns an error like `no project configured — run 'devdash link' or set DD_PROJECT_ID`.
+If none of these is set, the CLI returns an error starting `no project configured for this directory.`, followed by the next steps (`devdash project list`, `--project=<id>`, `devdash link <id>`).
 
 **Exception: full issue UUIDs.** `show`, `comment`, `comments`, `update`, `close`, `delete`, `report` and `dep add|remove` given a full 36-character UUID need no project: nothing is read from `--project`, `DD_PROJECT_ID` or `.devdash`, no projectId is sent, and the server checks permission against the issue's own project. Short prefixes and local IDs are only unique within one project, so they still require the current project. Project-wide commands (`list`, `ready`, `create`, ...) always need one.
 
