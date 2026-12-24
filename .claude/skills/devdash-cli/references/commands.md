@@ -140,11 +140,17 @@ List issues with filters. Composes flags freely.
 | `--parent` | Show only children of a given parent. |
 | `--mine` | Issues assigned to the current user (calls `/auth/me`). |
 | `--tree` | Indent children under their parents. |
+| `--sort` | `priority` (default), `updated` or `created`; the last two list newest first. |
+| `--limit` | Keep only the first N after filtering and sorting (`0` = no limit). Prints `Showing N of M` on stderr when it truncates. |
+| `--dates` | Append the age to each line: `(updated 3d ago)`, or `(created ...)` with `--sort=created`. Dates older than 60 days print as `YYYY-MM-DD`. |
 
 ```bash
 devdash list --status=in_progress --mine
 devdash list --parent=9b5dae5b --status=pending
+devdash list --status=open --sort=updated --limit=10 --dates   # most recent open work
 ```
+
+When nothing matches, the message on stderr names the filters and gives counts (`0 of 112 issues; 31 open; most recent update 2026-11-26 (28d ago)`) so you can tell an over-narrow filter from the wrong project.
 
 ### `devdash find <uuid>`
 
@@ -268,6 +274,14 @@ Higher-level project analysis (issue metrics, health scoring). Rarely needed in 
 ### `devdash project list`
 
 List all projects you can access. Output is one row per project: short UUID, name, GitHub repo (if any).
+
+| Flag | Description |
+|------|-------------|
+| `--sort=recent` | Most recently active project first (projects with no activity last). |
+| `--q=<text>` | Only projects whose name or repo contains the text. |
+| `--long` | Append `N open · active <age>` per project (needs a server that reports activity; otherwise nothing is added). |
+
+Also: `devdash --version` prints the version, and `projects` is an alias for `project`. `devdash find` needs a full UUID — it is not a text search; use `list` to browse.
 
 ### `devdash project create --name=<name>`
 

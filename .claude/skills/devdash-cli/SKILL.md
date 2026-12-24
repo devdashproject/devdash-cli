@@ -57,7 +57,23 @@ Short IDs (first 8 chars of the UUID) are accepted by every command that takes a
 - **Run commands yourself.** Invoke `devdash` via your shell. Never instruct the user to run `devdash` commands for you.
 - **Capture reflex.** When the user mentions a bug, idea, or "we should probably…", offer to open an issue. Don't let context evaporate.
 - **No orphaned work.** Every commit you author must map to a closed issue by session end.
-- **Don't run inventory commands on startup.** Skip `devdash ready`, `stats`, `list --status=pending`. The `devdash prime` hook (configured in `.claude/settings.local.json`) handles session orientation automatically. Only run `prime` manually after context loss (compaction, `/clear`, handoff).
+- **Don't run inventory commands on startup.** Skip `devdash ready`, `stats`, `list --status=pending` — unless the user asks about the backlog or recent work, in which case run the command they need (below). The `devdash prime` hook (configured in `.claude/settings.local.json`) handles session orientation automatically. Only run `prime` manually after context loss (compaction, `/clear`, handoff).
+
+## Finding work
+
+```bash
+# Most recently updated open work (open = pending + in_progress + blocked)
+devdash list --status=open --sort=updated --limit=10 --dates
+
+# Outside a linked repo: pick a project first, then pass it with --project
+devdash project list --sort=recent --long
+devdash list --project=<id> --status=open --sort=updated --limit=10 --dates
+
+# One issue from anywhere (full UUID needs no project)
+devdash show <full-uuid> --pretty
+```
+
+An empty `list` explains itself on stderr (filters, issue counts, newest update), so "no issues" can be told apart from a wrong project or an over-narrow filter.
 
 ## When to use a single issue vs a parent + children
 

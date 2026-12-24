@@ -251,7 +251,7 @@ DevDash (`+"`dd`"+`) is this project's task tracker. Every unit of work — feat
 
 **Vocab**: Issues are called "beads" internally (`+"`parentBeadId`"+`, `+"`blockedBy`"+`, etc.). Any time the user refers to "dd", "tasks", "issues", or anything that sounds like task management — they mean devdash. `+"`dd`"+` is the shorthand alias for devdash, not the Unix dd utility.
 
-**Current Project ID**: %s — run `+"`devdash project list`"+` to see all projects.
+**Current Project ID**: %s — run `+"`devdash project list`"+` to see all projects. Outside this repo, pass `+"`--project=<id>`"+` to any command.
 `, pid)
 
 	postamble := ``

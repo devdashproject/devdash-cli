@@ -97,9 +97,21 @@ devdash needs an API token. Pick whichever fits your environment:
                                          revoke the token; run 'token revoke' too`,
 	"cli": `# DevDash CLI Reference
 
+## Common Tasks
+  Recent open work in this project:
+    devdash list --status=open --sort=updated --limit=10 --dates
+  Not in a linked repo (no project configured)? Find the project, then pass it:
+    devdash project list --sort=recent --long
+    devdash list --project=<id> --status=open --sort=updated --limit=10 --dates
+  Look up one issue from any directory (full UUID, no project needed):
+    devdash show <full-uuid> --pretty
+  Output formats: show, find, activity, comments and token list print JSON;
+    everything else is plain text. There is no --json flag.
+
 ## Issue Tracking (Core)
   ready [--since=X]                    Pending + unblocked issues sorted by priority. Excludes thoughts. Use this when you need to choose what to work on next.
-  list [--status=X] [--since=X]       All issues, optionally filtered
+  list [--status=X] [--since=X] [--sort=updated] [--limit=N] [--dates]
+                                       All issues, optionally filtered. --status=open means pending+in_progress+blocked
   blocked                              Pending issues with unsatisfied dependencies
   show <id>                            Full issue detail: description, dependencies, pre-instructions, parent. Start here when the user already named the issue.
   find <uuid>                          Cross-project bead lookup (full UUID required)
@@ -133,7 +145,8 @@ devdash needs an API token. Pick whichever fits your environment:
 
 ## Project Management
   project create --name="..." [flags] Create a new project (--repo, --description)
-  project list                         List all projects
+  project list [--sort=recent] [--q=X] [--long]
+                                       List projects (--long adds open count and last activity)
   project delete <project-id>         Delete a project
 
 ## Token Management
