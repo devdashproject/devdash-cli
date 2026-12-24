@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/devdashproject/devdash-cli/internal/api"
@@ -267,5 +268,21 @@ func TestLoadTokenFromEnvVar(t *testing.T) {
 	}
 	if cfg.Token != "dd_fromfile" || cfg.TokenSource != filepath.Join(dir, "token") {
 		t.Errorf("file fallback: token=%q source=%q", cfg.Token, cfg.TokenSource)
+	}
+}
+
+func TestRequireProjectIDErrorIsActionable(t *testing.T) {
+	_, err := (&Config{}).RequireProjectID()
+	if err == nil {
+		t.Fatal("want error")
+	}
+	msg := err.Error()
+	if !strings.HasPrefix(msg, "no project configured") {
+		t.Errorf("first line must start with 'no project configured': %q", msg)
+	}
+	for _, want := range []string{"devdash project list", "--project", "devdash link"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("message missing %q:\n%s", want, msg)
+		}
 	}
 }
