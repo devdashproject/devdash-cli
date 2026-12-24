@@ -13,8 +13,9 @@ import (
 
 func newProjectCmd(d *Deps) *cobra.Command {
 	projectCmd := &cobra.Command{
-		Use:   "project",
-		Short: "Manage projects",
+		Use:     "project",
+		Aliases: []string{"projects"},
+		Short:   "Manage projects",
 		Long: `Parent command for managing DevDash projects.
 
 Subcommands let you create new projects (with --name, --repo, and
