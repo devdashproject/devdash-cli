@@ -182,7 +182,7 @@ For a self-hosted API, set `DD_API_URL` explicitly or put `{"api_url":"https://y
 |-------|-----|
 | `devdash: command not found` | The install directory isn't on your `PATH`. Add the line the installer printed (default `~/.local/bin`) |
 | `not logged in` | Run `devdash login`, or set `DEVDASH_TOKEN` (see [Logging in without a browser](#logging-in-without-a-browser-ssh-ci-coding-agents)) |
-| `no project configured` | Run `devdash link` in your repo, or set `DD_PROJECT_ID`, or pass `--project` (not needed when you pass a full issue UUID) |
+| `no project configured` | Run `devdash project list` to find the ID, then `devdash link <id>` in your repo, set `DD_PROJECT_ID`, or pass `--project=<id>` (not needed when you pass a full issue UUID) |
 | `Port 18787 in use` during login | CLI auto-tries ports 18787-18792 |
 | `API error (401)` | Token expired or revoked: re-run `devdash login` |
 | Commands seem slow | API latency: ensure a good network connection |

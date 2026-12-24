@@ -11,8 +11,11 @@ import (
 func newFindCmd(d *Deps) *cobra.Command {
 	return &cobra.Command{
 		Use:   "find <uuid>",
-		Short: "Look up an issue by full UUID across all projects",
-		Long: `Look up a bead by its full 36-character UUID and print the raw JSON response.
+		Short: "Look up an issue by FULL UUID (not a text search — use list to browse)",
+		Long: `Look up an issue by FULL UUID. This is not a text search — use
+"devdash list" to browse issues.
+
+Look up a bead by its full 36-character UUID and print the raw JSON response.
 
 Unlike most commands, find is not scoped to the current project — it searches
 across all projects your account has access to. This makes it useful for
@@ -28,7 +31,7 @@ Requires a full UUID (with dashes); short IDs are not accepted.`,
 
 			uuid := args[0]
 			if len(uuid) != 36 || strings.Count(uuid, "-") != 4 {
-				return fmt.Errorf("find requires a full UUID (36 characters with dashes)")
+				return fmt.Errorf("find looks up an issue by FULL UUID (36 characters with dashes); it is not a text search. To browse or filter issues, use: devdash list")
 			}
 
 			data, err := d.Client.Get("/beads/" + uuid)

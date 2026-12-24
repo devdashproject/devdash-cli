@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/devdashproject/devdash-cli/internal/api"
 	"github.com/spf13/cobra"
@@ -32,7 +33,7 @@ as Markdown so it can be injected directly into an agent's context window.`,
 			var project api.Project
 			_ = json.Unmarshal(projData, &project)
 
-			allProjData, _ := d.Client.Get("/projects")
+			allProjData, _ := d.Client.Get("/projects?sort=recent")
 			var allProjects []api.Project
 			_ = json.Unmarshal(allProjData, &allProjects)
 
@@ -100,14 +101,40 @@ as Markdown so it can be injected directly into an agent's context window.`,
 
 			fmt.Println("## All Projects")
 			fmt.Println()
-			fmt.Println("| Short | Full UUID | Name | Repo |")
-			fmt.Println("|-------|-----------|------|------|")
+			// Older servers omit the activity fields; keep the original
+			// four-column table in that case.
+			hasActivity := false
+			for _, p := range allProjects {
+				if p.OpenIssueCount != nil || p.LastActivityAt != nil {
+					hasActivity = true
+					break
+				}
+			}
+			if hasActivity {
+				fmt.Println("| Short | Full UUID | Name | Repo | Open | Last activity |")
+				fmt.Println("|-------|-----------|------|------|------|---------------|")
+			} else {
+				fmt.Println("| Short | Full UUID | Name | Repo |")
+				fmt.Println("|-------|-----------|------|------|")
+			}
+			now := time.Now()
 			for _, p := range allProjects {
 				r := "(no repo)"
 				if p.GithubRepo != "" {
 					r = fmt.Sprintf("(%s)", p.GithubRepo)
 				}
-				fmt.Printf("| `%s` | `%s` | %s | %s |\n", shortID(p.ID), p.ID, p.Name, r)
+				if !hasActivity {
+					fmt.Printf("| `%s` | `%s` | %s | %s |\n", shortID(p.ID), p.ID, p.Name, r)
+					continue
+				}
+				open, active := "-", "-"
+				if p.OpenIssueCount != nil {
+					open = fmt.Sprintf("%d", *p.OpenIssueCount)
+				}
+				if a := projectActivity(p, now); a != "" {
+					active = a
+				}
+				fmt.Printf("| `%s` | `%s` | %s | %s | %s | %s |\n", shortID(p.ID), p.ID, p.Name, r, open, active)
 			}
 			fmt.Println()
 			fmt.Println("Use `DD_PROJECT_ID=<full-uuid> devdash <command>` to target a specific project.")

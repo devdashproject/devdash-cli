@@ -223,3 +223,25 @@ func shortID(id string) string {
 	}
 	return id
 }
+
+// FormatAge renders how long before now t happened: "5m ago", "3h ago",
+// "12d ago", or the YYYY-MM-DD date once it is more than 60 days old. A zero
+// time renders as "unknown"; a time in the future is treated as "just now".
+func FormatAge(t, now time.Time) string {
+	if t.IsZero() {
+		return "unknown"
+	}
+	d := now.Sub(t)
+	switch {
+	case d < time.Minute:
+		return "just now"
+	case d < time.Hour:
+		return fmt.Sprintf("%dm ago", int(d.Minutes()))
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%dh ago", int(d.Hours()))
+	case d < 60*24*time.Hour:
+		return fmt.Sprintf("%dd ago", int(d.Hours()/24))
+	default:
+		return t.UTC().Format("2006-01-02")
+	}
+}

@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -30,15 +31,23 @@ type ProjectFile struct {
 
 // Config holds resolved configuration from all sources.
 type Config struct {
-	ProjectID    string
-	APIURL       string
-	APIURLSource string
-	FrontendURL  string
-	CloseGate    string
-	Token        string
-	TokenSource  string // "DEVDASH_TOKEN env var" or the token file path; empty if no token
-	ConfigDir    string
+	ProjectID     string
+	ProjectSource string // ProjectSourceFile or ProjectSourceEnv; empty when no project is set
+	APIURL        string
+	APIURLSource  string
+	FrontendURL   string
+	CloseGate     string
+	Token         string
+	TokenSource   string // "DEVDASH_TOKEN env var" or the token file path; empty if no token
+	ConfigDir     string
 }
+
+// Where Config.ProjectID came from. The --project flag is applied by the
+// commands package and reported there as "--project".
+const (
+	ProjectSourceFile = ".devdash file"
+	ProjectSourceEnv  = "DD_PROJECT_ID"
+)
 
 // TokenEnvVar supplies an API token without a token file; it wins over the file.
 const TokenEnvVar = "DEVDASH_TOKEN"
@@ -84,6 +93,7 @@ func Load() (*Config, error) {
 	if pf, err := findProjectFile(); err == nil {
 		if pf.ProjectID != "" {
 			cfg.ProjectID = pf.ProjectID
+			cfg.ProjectSource = ProjectSourceFile
 		}
 		if pf.FrontendURL != "" {
 			cfg.FrontendURL = pf.FrontendURL
@@ -96,6 +106,7 @@ func Load() (*Config, error) {
 	// Environment variable overrides (highest priority)
 	if v := os.Getenv("DD_PROJECT_ID"); v != "" {
 		cfg.ProjectID = v
+		cfg.ProjectSource = ProjectSourceEnv
 	}
 	if v := os.Getenv("DD_API_URL"); v != "" {
 		cfg.APIURL = v
@@ -146,10 +157,16 @@ More: devdash help auth`)
 	return c.Token, nil
 }
 
+const noProjectMsg = `no project configured for this directory.
+  See your projects:      devdash project list
+  Use one for this call:  devdash <command> --project=<id>     (or DD_PROJECT_ID=<id>)
+  Link this repo:         devdash link <id>
+(A full issue UUID needs no project: devdash show <uuid>)`
+
 // RequireProjectID returns the project ID or an error if not configured.
 func (c *Config) RequireProjectID() (string, error) {
 	if c.ProjectID == "" {
-		return "", fmt.Errorf("no project configured — run 'devdash link' or set DD_PROJECT_ID")
+		return "", errors.New(noProjectMsg)
 	}
 	return c.ProjectID, nil
 }

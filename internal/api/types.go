@@ -172,6 +172,11 @@ type Project struct {
 	GithubRepo  string `json:"githubRepo,omitempty"`
 	CreatedAt   string `json:"createdAt,omitempty"`
 	UpdatedAt   string `json:"updatedAt,omitempty"`
+	// LastActivityAt (newest bead update) and OpenIssueCount are returned by
+	// GET /projects on servers with server PR #759. Pointers distinguish
+	// "server omitted it" or null (nil) from a real zero value.
+	LastActivityAt *string `json:"lastActivityAt,omitempty"`
+	OpenIssueCount *int    `json:"openIssueCount,omitempty"`
 }
 
 // Job represents an async job.

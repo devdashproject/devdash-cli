@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -44,6 +45,39 @@ func (d *Deps) requireProject(cmd *cobra.Command) (string, error) {
 	return d.Cfg.RequireProjectID()
 }
 
+// noteProject tells the user (on stderr) which project a read-only command is
+// about to query, when that project was chosen explicitly via --project or
+// DD_PROJECT_ID rather than the repo's .devdash file. An agent that guessed a
+// project can then notice a wrong guess from the output. It is silent for a
+// linked repo, and the name lookup is best-effort: any failure prints just the
+// short ID.
+func (d *Deps) noteProject(cmd *cobra.Command, pid string) {
+	source := ""
+	if p, _ := cmd.Root().PersistentFlags().GetString("project"); p != "" {
+		source = "--project"
+	} else if d.Cfg != nil && d.Cfg.ProjectSource == config.ProjectSourceEnv {
+		source = config.ProjectSourceEnv
+	}
+	if source == "" {
+		return
+	}
+	label := shortID(pid)
+	// List rather than GET /projects/<id>: the id may be a prefix, which only
+	// the list lookup can match.
+	if data, err := d.Client.Get("/projects"); err == nil {
+		var projects []api.Project
+		if json.Unmarshal(data, &projects) == nil {
+			for _, p := range projects {
+				if p.Name != "" && strings.HasPrefix(p.ID, pid) {
+					label = fmt.Sprintf("%s (%s)", p.Name, shortID(p.ID))
+					break
+				}
+			}
+		}
+	}
+	fmt.Fprintf(os.Stderr, "Project: %s via %s\n", label, source)
+}
+
 // NewRootCmd constructs the full command tree with injected dependencies.
 // In production, pass nil deps — PersistentPreRunE will load config.
 // In tests, pass pre-configured deps to skip config loading.
@@ -53,9 +87,10 @@ func NewRootCmd(deps *Deps) *cobra.Command {
 	}
 
 	rootCmd := &cobra.Command{
-		Use:   "devdash",
-		Short: "AI-powered task tracking for developers and agents",
-		Long:  "DevDash CLI — lightweight task tracking built for AI coding agents and developer workflows.\n\nNew here? Start with: devdash help workflow   (logging in: devdash help auth)\n\n" + helpTopicList,
+		Use:     "devdash",
+		Short:   "AI-powered task tracking for developers and agents",
+		Long:    "DevDash CLI — lightweight task tracking built for AI coding agents and developer workflows.\n\nNew here? Start with: devdash help workflow   (logging in: devdash help auth)\n\nNot in a linked repo? Run devdash prime to list your projects, then pass --project=<id> to any command.\nFull issue UUIDs work from anywhere (e.g. devdash show <full-uuid>).\n\n" + helpTopicList,
+		Version: Version,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 			// If deps were injected (tests), skip config loading
 			if deps.Cfg != nil {
@@ -82,6 +117,8 @@ func NewRootCmd(deps *Deps) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
+
+	rootCmd.SetVersionTemplate("devdash {{.Version}}\n")
 
 	rootCmd.PersistentFlags().String("project", "", "Override project ID (full UUID or prefix)")
 
@@ -138,12 +175,24 @@ func NewRootCmd(deps *Deps) *cobra.Command {
 	return rootCmd
 }
 
+// verbHints maps verbs agents commonly guess to the command they should use.
+var verbHints = map[string]string{
+	"claim":  "To start work on an issue: devdash update <id> --status=in_progress",
+	"start":  "To start work on an issue: devdash update <id> --status=in_progress",
+	"begin":  "To start work on an issue: devdash update <id> --status=in_progress",
+	"search": "devdash has no search command; browse issues with: devdash list",
+	"ls":     "To list issues: devdash list",
+	"issues": "To list issues: devdash list",
+	"get":    "To view an issue: devdash show <id>",
+	"view":   "To view an issue: devdash show <id>",
+}
+
 // unknownCommandHint spells out the command for verbs agents commonly guess.
 func unknownCommandHint(err error) string {
 	msg := err.Error()
-	for _, verb := range []string{"claim", "start", "begin"} {
+	for verb, hint := range verbHints {
 		if strings.HasPrefix(msg, fmt.Sprintf("unknown command %q", verb)) {
-			return "To start work on an issue: devdash update <id> --status=in_progress"
+			return hint
 		}
 	}
 	return ""
