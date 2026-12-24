@@ -53,9 +53,10 @@ func NewRootCmd(deps *Deps) *cobra.Command {
 	}
 
 	rootCmd := &cobra.Command{
-		Use:   "devdash",
-		Short: "AI-powered task tracking for developers and agents",
-		Long:  "DevDash CLI — lightweight task tracking built for AI coding agents and developer workflows.\n\nNew here? Start with: devdash help workflow   (logging in: devdash help auth)\n\n" + helpTopicList,
+		Use:     "devdash",
+		Short:   "AI-powered task tracking for developers and agents",
+		Long:    "DevDash CLI — lightweight task tracking built for AI coding agents and developer workflows.\n\nNew here? Start with: devdash help workflow   (logging in: devdash help auth)\n\nNot in a linked repo? Run devdash prime to list your projects, then pass --project=<id> to any command.\nFull issue UUIDs work from anywhere (e.g. devdash show <full-uuid>).\n\n" + helpTopicList,
+		Version: Version,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 			// If deps were injected (tests), skip config loading
 			if deps.Cfg != nil {
@@ -82,6 +83,8 @@ func NewRootCmd(deps *Deps) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
+
+	rootCmd.SetVersionTemplate("devdash {{.Version}}\n")
 
 	rootCmd.PersistentFlags().String("project", "", "Override project ID (full UUID or prefix)")
 
@@ -138,12 +141,24 @@ func NewRootCmd(deps *Deps) *cobra.Command {
 	return rootCmd
 }
 
+// verbHints maps verbs agents commonly guess to the command they should use.
+var verbHints = map[string]string{
+	"claim":  "To start work on an issue: devdash update <id> --status=in_progress",
+	"start":  "To start work on an issue: devdash update <id> --status=in_progress",
+	"begin":  "To start work on an issue: devdash update <id> --status=in_progress",
+	"search": "devdash has no search command; browse issues with: devdash list",
+	"ls":     "To list issues: devdash list",
+	"issues": "To list issues: devdash list",
+	"get":    "To view an issue: devdash show <id>",
+	"view":   "To view an issue: devdash show <id>",
+}
+
 // unknownCommandHint spells out the command for verbs agents commonly guess.
 func unknownCommandHint(err error) string {
 	msg := err.Error()
-	for _, verb := range []string{"claim", "start", "begin"} {
+	for verb, hint := range verbHints {
 		if strings.HasPrefix(msg, fmt.Sprintf("unknown command %q", verb)) {
-			return "To start work on an issue: devdash update <id> --status=in_progress"
+			return hint
 		}
 	}
 	return ""

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -1251,5 +1252,43 @@ func TestWorkflowExplainsWhereNotesGo(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("help workflow missing %q", want)
 		}
+	}
+}
+
+func TestVersionFlagAndProjectsAlias(t *testing.T) {
+	root := NewRootCmd(nil) // nil deps: --version must not need config/token
+	var buf strings.Builder
+	root.SetOut(&buf)
+	root.SetArgs([]string{"--version"})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("--version failed: %v", err)
+	}
+	if want := "devdash " + Version + "\n"; buf.String() != want {
+		t.Errorf("--version = %q, want %q", buf.String(), want)
+	}
+
+	pc, _, err := NewRootCmd(nil).Find([]string{"projects"})
+	if err != nil || pc.Name() != "project" {
+		t.Errorf("projects should resolve to project, got %v, %v", pc, err)
+	}
+}
+
+func TestFindErrorMentionsList(t *testing.T) {
+	run := newTestEnv(t, apiPkg.SampleBeads())
+	_, err := run("find", "some text")
+	if err == nil || !strings.Contains(err.Error(), "FULL UUID") || !strings.Contains(err.Error(), "devdash list") {
+		t.Errorf("find error should explain UUID-only and point to list, got: %v", err)
+	}
+}
+
+func TestUnknownCommandHintTable(t *testing.T) {
+	for verb, hint := range verbHints {
+		err := fmt.Errorf("unknown command %q for %q", verb, "devdash")
+		if got := unknownCommandHint(err); got != hint || got == "" {
+			t.Errorf("verb %q: got %q", verb, got)
+		}
+	}
+	if got := unknownCommandHint(fmt.Errorf("unknown command %q for %q", "zzz", "devdash")); got != "" {
+		t.Errorf("unexpected hint %q", got)
 	}
 }
