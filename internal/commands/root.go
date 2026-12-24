@@ -62,10 +62,17 @@ func (d *Deps) noteProject(cmd *cobra.Command, pid string) {
 		return
 	}
 	label := shortID(pid)
-	if data, err := d.Client.Get("/projects/" + pid); err == nil {
-		var p api.Project
-		if json.Unmarshal(data, &p) == nil && p.Name != "" {
-			label = fmt.Sprintf("%s (%s)", p.Name, shortID(pid))
+	// List rather than GET /projects/<id>: the id may be a prefix, which only
+	// the list lookup can match.
+	if data, err := d.Client.Get("/projects"); err == nil {
+		var projects []api.Project
+		if json.Unmarshal(data, &projects) == nil {
+			for _, p := range projects {
+				if p.Name != "" && strings.HasPrefix(p.ID, pid) {
+					label = fmt.Sprintf("%s (%s)", p.Name, shortID(p.ID))
+					break
+				}
+			}
 		}
 	}
 	fmt.Fprintf(os.Stderr, "Project: %s via %s\n", label, source)

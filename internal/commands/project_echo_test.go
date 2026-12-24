@@ -44,3 +44,15 @@ func TestProjectSourceFromEnv(t *testing.T) {
 		t.Errorf("got id=%q source=%q", cfg.ProjectID, cfg.ProjectSource)
 	}
 }
+
+func TestProjectEchoResolvesNameFromPrefix(t *testing.T) {
+	p := apiPkg.SampleProjects()[0]
+	run := newTestEnv(t, apiPkg.SampleBeads())
+	out, err := run("list", "--project="+p.ID[:6])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "Project: "+p.Name+" (") {
+		t.Errorf("want project name %q in echo, got:\n%s", p.Name, out)
+	}
+}
