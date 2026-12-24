@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -42,6 +43,32 @@ func (d *Deps) requireProject(cmd *cobra.Command) (string, error) {
 		return p, nil
 	}
 	return d.Cfg.RequireProjectID()
+}
+
+// noteProject tells the user (on stderr) which project a read-only command is
+// about to query, when that project was chosen explicitly via --project or
+// DD_PROJECT_ID rather than the repo's .devdash file. An agent that guessed a
+// project can then notice a wrong guess from the output. It is silent for a
+// linked repo, and the name lookup is best-effort: any failure prints just the
+// short ID.
+func (d *Deps) noteProject(cmd *cobra.Command, pid string) {
+	source := ""
+	if p, _ := cmd.Root().PersistentFlags().GetString("project"); p != "" {
+		source = "--project"
+	} else if d.Cfg != nil && d.Cfg.ProjectSource == config.ProjectSourceEnv {
+		source = config.ProjectSourceEnv
+	}
+	if source == "" {
+		return
+	}
+	label := shortID(pid)
+	if data, err := d.Client.Get("/projects/" + pid); err == nil {
+		var p api.Project
+		if json.Unmarshal(data, &p) == nil && p.Name != "" {
+			label = fmt.Sprintf("%s (%s)", p.Name, shortID(pid))
+		}
+	}
+	fmt.Fprintf(os.Stderr, "Project: %s via %s\n", label, source)
 }
 
 // NewRootCmd constructs the full command tree with injected dependencies.

@@ -26,6 +26,7 @@ completed before these issues can move forward.`,
 			if err != nil {
 				return err
 			}
+			d.noteProject(cmd, pid)
 
 			beads, err := api.FetchAll[api.Bead](d.Client, "/beads?projectId="+pid)
 			if err != nil {

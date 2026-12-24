@@ -31,15 +31,23 @@ type ProjectFile struct {
 
 // Config holds resolved configuration from all sources.
 type Config struct {
-	ProjectID    string
-	APIURL       string
-	APIURLSource string
-	FrontendURL  string
-	CloseGate    string
-	Token        string
-	TokenSource  string // "DEVDASH_TOKEN env var" or the token file path; empty if no token
-	ConfigDir    string
+	ProjectID     string
+	ProjectSource string // ProjectSourceFile or ProjectSourceEnv; empty when no project is set
+	APIURL        string
+	APIURLSource  string
+	FrontendURL   string
+	CloseGate     string
+	Token         string
+	TokenSource   string // "DEVDASH_TOKEN env var" or the token file path; empty if no token
+	ConfigDir     string
 }
+
+// Where Config.ProjectID came from. The --project flag is applied by the
+// commands package and reported there as "--project".
+const (
+	ProjectSourceFile = ".devdash file"
+	ProjectSourceEnv  = "DD_PROJECT_ID"
+)
 
 // TokenEnvVar supplies an API token without a token file; it wins over the file.
 const TokenEnvVar = "DEVDASH_TOKEN"
@@ -85,6 +93,7 @@ func Load() (*Config, error) {
 	if pf, err := findProjectFile(); err == nil {
 		if pf.ProjectID != "" {
 			cfg.ProjectID = pf.ProjectID
+			cfg.ProjectSource = ProjectSourceFile
 		}
 		if pf.FrontendURL != "" {
 			cfg.FrontendURL = pf.FrontendURL
@@ -97,6 +106,7 @@ func Load() (*Config, error) {
 	// Environment variable overrides (highest priority)
 	if v := os.Getenv("DD_PROJECT_ID"); v != "" {
 		cfg.ProjectID = v
+		cfg.ProjectSource = ProjectSourceEnv
 	}
 	if v := os.Getenv("DD_API_URL"); v != "" {
 		cfg.APIURL = v

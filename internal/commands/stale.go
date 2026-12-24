@@ -26,6 +26,7 @@ Use this to find forgotten work that may need attention or reassignment.`,
 			if err != nil {
 				return err
 			}
+			d.noteProject(cmd, pid)
 
 			beads, err := api.FetchAll[api.Bead](d.Client, "/beads?projectId="+pid)
 			if err != nil {

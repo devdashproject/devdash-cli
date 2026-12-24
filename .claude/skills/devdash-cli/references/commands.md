@@ -150,6 +150,8 @@ devdash list --parent=9b5dae5b --status=pending
 devdash list --status=open --sort=updated --limit=10 --dates   # most recent open work
 ```
 
+When the project came from `--project` or `DD_PROJECT_ID` (not the repo's `.devdash`), `list`, `ready`, `blocked`, `stale` and `stats` print `Project: <name> (<short id>) via --project` on stderr first, so a wrong guess is visible.
+
 When nothing matches, the message on stderr names the filters and gives counts (`0 of 112 issues; 31 open; most recent update 2026-11-26 (28d ago)`) so you can tell an over-narrow filter from the wrong project.
 
 ### `devdash find <uuid>`

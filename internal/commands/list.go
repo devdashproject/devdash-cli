@@ -46,6 +46,7 @@ Icons: ○ pending  ● in progress  ⊘ blocked  ✓ completed  ✗ failed`,
 			if err != nil {
 				return err
 			}
+			d.noteProject(cmd, pid)
 
 			if v, _ := cmd.Flags().GetString("status"); v != "" {
 				if err := validateStatus(v, "open"); err != nil {
