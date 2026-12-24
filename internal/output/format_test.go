@@ -3,6 +3,7 @@ package output
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/devdashproject/devdash-cli/internal/api"
 )
@@ -235,5 +236,27 @@ func TestFormatJobFailureLine(t *testing.T) {
 	}
 	if !strings.Contains(line, "Connection timeout") {
 		t.Errorf("should contain error message, got: %s", line)
+	}
+}
+
+func TestFormatAge(t *testing.T) {
+	now := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name string
+		t    time.Time
+		want string
+	}{
+		{"zero", time.Time{}, "unknown"},
+		{"future", now.Add(time.Hour), "just now"},
+		{"seconds", now.Add(-30 * time.Second), "just now"},
+		{"minutes", now.Add(-5 * time.Minute), "5m ago"},
+		{"hours", now.Add(-3 * time.Hour), "3h ago"},
+		{"days", now.Add(-12 * 24 * time.Hour), "12d ago"},
+		{"old", now.Add(-90 * 24 * time.Hour), "2026-09-25"},
+	}
+	for _, c := range cases {
+		if got := FormatAge(c.t, now); got != c.want {
+			t.Errorf("%s: FormatAge = %q, want %q", c.name, got, c.want)
+		}
 	}
 }
