@@ -1,3 +1,5 @@
+> Working on this CLI itself? Read [DEVELOPING.md](DEVELOPING.md) first.
+
 <!-- devdash:agent-instructions -->
 
 # DevDash — Task Tracking
